@@ -1,0 +1,52 @@
+# OS & Editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml
+
+# Next.js / Website (dfc-web)
+dfc-web/node_modules/
+dfc-web/.next/
+dfc-web/out/
+dfc-web/.env
+dfc-web/.env.local
+dfc-web/.env.*.local
+dfc-web/prisma/dev.db
+dfc-web/prisma/dev.db-journal
+dfc-web/prisma/ci.db*
+dfc-web/logs/
+dfc-web/public/uploads/*
+!dfc-web/public/uploads/.gitkeep
+dfc-web/npm-debug.log*
+dfc-web/tsconfig.tsbuildinfo
+
+# Flutter Mobile App (dfc-app)
+dfc-app/.dart_tool/
+dfc-app/.flutter-plugins
+dfc-app/.flutter-plugins-dependencies
+dfc-app/.packages
+dfc-app/build/
+dfc-app/android/.gradle/
+dfc-app/android/local.properties
+dfc-app/android/key.properties
+dfc-app/android/app/debug/
+dfc-app/android/app/profile/
+dfc-app/android/app/release/
+dfc-app/ios/Pods/
+dfc-app/ios/.symlinks/
+dfc-app/ios/Flutter/ephemeral/
+dfc-app/ios/Flutter/Generated.xcconfig
+dfc-app/ios/Flutter/flutter_export_environment.sh
+dfc-app/ios/Runner/GeneratedPluginRegistrant.*
+
+# Root uncompressed staging copy (optimized images live inside dfc-web/public/images & dfc-app/assets/images)
+/assets/
+
+# Signing secrets (never commit!)
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.cer
+*.pem

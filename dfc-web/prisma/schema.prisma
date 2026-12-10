@@ -1,0 +1,279 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Branch {
+  id                 String               @id @default(cuid())
+  code               String               @unique // e.g. BR-01, BR-02
+  name               String               // e.g. DFC Depalpur (Main Branch)
+  slug               String               @unique
+  city               String               // e.g. Depalpur, Okara, Sahiwal
+  address            String
+  plusCode           String               @default("")
+  latitude           Float
+  longitude          Float
+  deliveryRadiusKm   Float                @default(12)
+  phonePrimary       String
+  phoneSecondary     String               @default("")
+  landline           String               @default("")
+  whatsappNumber     String
+  openingTime        String               @default("10:00 AM")
+  closingTime        String               @default("01:00 AM")
+  isOpen             Boolean              @default(true)
+  isActive           Boolean              @default(true)
+  deliveryTimeMins   Int                  @default(35)
+  minOrderAmount     Int                  @default(350)
+  defaultDeliveryFee Int                  @default(100)
+  sortOrder          Int                  @default(0)
+  deliveryAreas      DeliveryArea[]
+  riders             Rider[]
+  orders             Order[]
+  admins             AdminUser[]
+  productStocks      BranchProductStock[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+}
+
+model Rider {
+  id             String   @id @default(cuid())
+  branchId       String
+  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name           String
+  phone          String   @unique
+  vehicleNumber  String   @default("")
+  passwordHash   String   @default("")
+  status         String   @default("AVAILABLE") // AVAILABLE | ON_DELIVERY | OFFLINE
+  isActive       Boolean  @default(true)
+  orders         Order[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model BranchProductStock {
+  branchId    String
+  productId   String
+  isAvailable Boolean @default(true)
+  priceOverride Int?
+  branch      Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([branchId, productId])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  role         String   @default("SUPER_ADMIN") // SUPER_ADMIN | BRANCH_MANAGER | KITCHEN
+  branchId     String?
+  branch       Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model StoreSettings {
+  id                 String   @id @default("default")
+  name               String   @default("DFC Pakistan")
+  tagline            String   @default("Delhi Fried Chicken · Artisan Pizza & Fast Food")
+  address            String   @default("Delhi Mall, Near Pakpattan Chowk, Okara Road, Depalpur")
+  plusCode           String   @default("MJFX+FGF")
+  phonePrimary       String   @default("0310-3377882")
+  phoneSecondary     String   @default("0326-2277882")
+  landline           String   @default("+92 44 4540682")
+  whatsappNumber     String   @default("923103377882")
+  socialHandle       String   @default("@DFCdepalpur")
+  openingTime        String   @default("10:00 AM")
+  closingTime        String   @default("01:00 AM")
+  isOpen             Boolean  @default(true)
+  deliveryTimeMins   Int      @default(35)
+  minOrderAmount     Int      @default(350)
+  defaultDeliveryFee Int      @default(100)
+  taxPercent         Int      @default(0)
+  announcementText   String   @default("Free delivery on orders above Rs. 2,000 · Multi-branch ordering live across Depalpur, Okara & Sahiwal")
+  updatedAt          DateTime @updatedAt
+}
+
+model DeliveryArea {
+  id            String  @id @default(cuid())
+  branchId      String
+  branch        Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  name          String
+  deliveryFee   Int     @default(100)
+  estimatedMins Int     @default(35)
+  isActive      Boolean @default(true)
+  sortOrder     Int     @default(0)
+
+  @@unique([branchId, name])
+}
+
+model Banner {
+  id              String   @id @default(cuid())
+  title           String
+  subtitle        String
+  badge           String   @default("Featured")
+  ctaText         String   @default("Order Now")
+  ctaCategorySlug String   @default("hot-deals")
+  imageUrl        String
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  icon        String    @default("flame")
+  imageUrl    String    @default("")
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+}
+
+model Product {
+  id             String               @id @default(cuid())
+  categoryId     String
+  category       Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String               @unique
+  description    String
+  imageUrl       String
+  basePrice      Int
+  compareAtPrice Int?
+  isFeatured     Boolean              @default(false)
+  isPopular      Boolean              @default(false)
+  isDeal         Boolean              @default(false)
+  isSpicy        Boolean              @default(false)
+  isAvailable    Boolean              @default(true)
+  badge          String?
+  sortOrder      Int                  @default(0)
+  variants       ProductVariant[]
+  addonGroups    ProductAddonGroup[]
+  branchStocks   BranchProductStock[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  price     Int
+  sortOrder Int     @default(0)
+  isDefault Boolean @default(false)
+}
+
+model AddonGroup {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  description String              @default("")
+  isRequired  Boolean             @default(false)
+  minSelect   Int                 @default(0)
+  maxSelect   Int                 @default(1)
+  sortOrder   Int                 @default(0)
+  options     AddonOption[]
+  products    ProductAddonGroup[]
+}
+
+model AddonOption {
+  id          String     @id @default(cuid())
+  groupId     String
+  group       AddonGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  name        String
+  priceDelta  Int        @default(0)
+  isDefault   Boolean    @default(false)
+  isAvailable Boolean    @default(true)
+  sortOrder   Int        @default(0)
+}
+
+model ProductAddonGroup {
+  productId    String
+  addonGroupId String
+  sortOrder    Int        @default(0)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  addonGroup   AddonGroup @relation(fields: [addonGroupId], references: [id], onDelete: Cascade)
+
+  @@id([productId, addonGroupId])
+}
+
+model Coupon {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  title          String
+  discountType   String    @default("PERCENT") // PERCENT | FLAT
+  discountValue  Int
+  minOrderAmount Int       @default(500)
+  maxDiscount    Int?
+  usageLimit     Int?
+  usedCount      Int       @default(0)
+  isActive       Boolean   @default(true)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  orderNumber      String      @unique
+  branchId         String
+  branch           Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  riderId          String?
+  rider            Rider?      @relation(fields: [riderId], references: [id], onDelete: SetNull)
+  orderType        String      @default("DELIVERY") // DELIVERY | PICKUP | DINE_IN
+  status           String      @default("PENDING") // PENDING | CONFIRMED | PREPARING | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
+  paymentMethod          String      @default("COD") // COD | CARD | JAZZCASH | EASYPAISA | BANK
+  paymentStatus          String      @default("UNPAID") // UNPAID | PAID
+  paymentReference       String?
+  collectedPaymentMethod String?     // CASH | CARD | JAZZCASH | EASYPAISA
+  collectedAmount        Int?
+  deliveryNote           String?
+  customerName     String
+  customerPhone    String
+  altPhone         String?
+  deliveryArea     String?
+  deliveryAddress  String?
+  landmark         String?
+  customerLat      Float?
+  customerLng      Float?
+  distanceKm       Float?
+  notes            String?
+  riderName        String?
+  riderPhone       String?
+  couponCode       String?
+  subtotal         Int
+  deliveryFee      Int         @default(0)
+  discount         Int         @default(0)
+  tax              Int         @default(0)
+  total            Int
+  source           String      @default("WEB") // WEB | FLUTTER_APP | ADMIN
+  estimatedMins    Int         @default(35)
+  rating           Int?
+  ratingComment    String?
+  statusHistory    String      @default("[]")
+  items            OrderItem[]
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  productName    String
+  productImage   String  @default("")
+  variantName    String?
+  unitPrice      Int
+  quantity       Int
+  selectedAddons String  @default("[]")
+  instructions   String?
+  lineTotal      Int
+}

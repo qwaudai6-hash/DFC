@@ -1,0 +1,53 @@
+name: DFC Website & Backend CI (Next.js + Prisma)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dfc-web/**"
+      - ".github/workflows/ci-web.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "dfc-web/**"
+  workflow_dispatch:
+
+concurrency:
+  group: dfc-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: Typecheck, Lint & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dfc-web
+    env:
+      DATABASE_URL: "file:./ci.db"
+      AUTH_SECRET: "ci-verification-secret-only-not-for-prod"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: dfc-web/package-lock.json
+
+      - name: Install dependencies (runs prisma generate via postinstall)
+        run: npm ci
+
+      - name: Push Prisma schema to CI database
+        run: npx prisma db push --skip-generate
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Production Next.js build
+        run: npm run build
