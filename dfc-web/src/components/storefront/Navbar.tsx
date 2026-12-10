@@ -8,7 +8,6 @@ import {
   MapPin,
   PackageSearch,
   ReceiptText,
-  ShieldCheck,
   ShoppingBag,
   Store,
   Truck,
@@ -138,13 +137,6 @@ export function Navbar({ store, onOpenAreaModal }: NavbarProps) {
             >
               <ReceiptText className="w-4 h-4" />
               <span>Orders</span>
-            </Link>
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-medium text-[#6e6e73] hover:text-[#1d1d1f] hover:bg-black/[0.04] transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Admin</span>
             </Link>
 
             <button

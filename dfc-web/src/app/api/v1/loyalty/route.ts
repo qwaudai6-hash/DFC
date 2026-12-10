@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return corsOptions();
@@ -19,6 +20,9 @@ function lastDigits(phone: string) {
 
 /** GET /api/v1/loyalty?phone=0300... → points, tier, referral code (derived from delivered orders). */
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`loyalty:${getClientIp(req)}`, 25, 10 * 60_000);
+  if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSec);
+
   try {
     const phone = lastDigits(new URL(req.url).searchParams.get("phone") || "");
     if (phone.length < 10) return jsonError("Valid phone number required", 400);

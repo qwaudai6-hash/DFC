@@ -258,7 +258,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                     Text(
-                      'Sign in with credentials created in Admin Panel',
+                      'Sign in with your DFC Rider mobile number & password',
                       style: TextStyle(fontSize: 12, color: p.inkSecondary),
                     ),
                   ],
@@ -283,7 +283,7 @@ class _AccountScreenState extends State<AccountScreen> {
             onSubmitted: (_) => _handleRiderSignIn(provider),
             decoration: InputDecoration(
               labelText: 'Rider Password',
-              hintText: 'Assigned by branch admin',
+              hintText: 'Provided by DFC Dispatch',
               prefixIcon: const Icon(CupertinoIcons.lock, size: 18),
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscurePass = !_obscurePass),

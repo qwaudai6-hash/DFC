@@ -6,6 +6,8 @@ const AUTH_SECRET =
   process.env.AUTH_SECRET || "dfc-depalpur-apple-grade-secret-2026-change-in-prod";
 export const ADMIN_COOKIE_NAME = "dfc_admin_session";
 
+const VALID_ADMIN_ROLES = new Set(["SUPER_ADMIN", "BRANCH_MANAGER", "KITCHEN"]);
+
 export interface AdminTokenPayload {
   id: string;
   email: string;
@@ -32,6 +34,10 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, key);
 }
 
+/**
+ * Signs an Admin JWT with a dedicated "admin:" HMAC domain prefix so Rider tokens
+ * can NEVER verify as Admin tokens even though they share the deployment secret.
+ */
 export function signAdminToken(payload: Omit<AdminTokenPayload, "exp">): string {
   const fullPayload: AdminTokenPayload = {
     ...payload,
@@ -40,7 +46,7 @@ export function signAdminToken(payload: Omit<AdminTokenPayload, "exp">): string 
   const data = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
   const sig = crypto
     .createHmac("sha256", AUTH_SECRET)
-    .update(data)
+    .update(`admin:${data}`)
     .digest("base64url");
   return `${data}.${sig}`;
 }
@@ -52,17 +58,45 @@ export function verifyAdminToken(token: string | undefined | null): AdminTokenPa
   const [data, sig] = parts;
   const expectedSig = crypto
     .createHmac("sha256", AUTH_SECRET)
-    .update(data)
+    .update(`admin:${data}`)
     .digest("base64url");
   const a = Buffer.from(sig);
   const b = Buffer.from(expectedSig);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as AdminTokenPayload;
-    if (typeof parsed.exp !== "number" || parsed.exp < Date.now()) return null;
+    if (
+      !VALID_ADMIN_ROLES.has(parsed.role) ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Date.now()
+    ) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Verifies same-origin CSRF protection for cookie-authenticated state-changing requests.
+ */
+function passesCsrfOriginCheck(req: NextRequest): boolean {
+  const method = req.method.toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return true;
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // Non-browser clients / same-origin requests without Origin
+  try {
+    const originHost = new URL(origin).host;
+    const reqHost = req.headers.get("x-forwarded-host") || req.headers.get("host");
+    if (reqHost && originHost === reqHost) return true;
+    const allowed = (process.env.ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return allowed.includes(origin);
+  } catch {
+    return false;
   }
 }
 
@@ -73,6 +107,7 @@ export async function getAdminSession(req?: NextRequest): Promise<AdminTokenPayl
       const bearer = verifyAdminToken(authHeader.slice(7).trim());
       if (bearer) return bearer;
     }
+    if (!passesCsrfOriginCheck(req)) return null;
     const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
     return verifyAdminToken(cookieToken);
   }
@@ -111,6 +146,9 @@ export function normalizePhone(phone: string): string {
   return phone.replace(/[^0-9]/g, "");
 }
 
+/**
+ * Signs a Rider JWT with a dedicated "rider:" HMAC domain prefix.
+ */
 export function signRiderToken(payload: Omit<RiderTokenPayload, "role" | "exp">): string {
   const fullPayload: RiderTokenPayload = {
     ...payload,
@@ -120,7 +158,7 @@ export function signRiderToken(payload: Omit<RiderTokenPayload, "role" | "exp">)
   const data = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
   const sig = crypto
     .createHmac("sha256", AUTH_SECRET)
-    .update(data)
+    .update(`rider:${data}`)
     .digest("base64url");
   return `${data}.${sig}`;
 }
@@ -132,7 +170,7 @@ export function verifyRiderToken(token: string | undefined | null): RiderTokenPa
   const [data, sig] = parts;
   const expectedSig = crypto
     .createHmac("sha256", AUTH_SECRET)
-    .update(data)
+    .update(`rider:${data}`)
     .digest("base64url");
   const a = Buffer.from(sig);
   const b = Buffer.from(expectedSig);

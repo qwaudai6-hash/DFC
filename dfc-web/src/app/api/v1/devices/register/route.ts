@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { appendFile, mkdir } from "fs/promises";
 import path from "path";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return corsOptions();
@@ -12,6 +13,9 @@ export async function OPTIONS() {
  * Ready to forward into Firebase Admin SDK (`messaging().send(...)`) when FCM credentials are configured.
  */
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`devices-reg:${getClientIp(req)}`, 20, 10 * 60_000);
+  if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSec);
+
   try {
     const body = await req.json();
     const token = String(body.token || "").trim();

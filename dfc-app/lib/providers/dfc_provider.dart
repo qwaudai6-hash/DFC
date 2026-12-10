@@ -423,6 +423,7 @@ class DfcProvider extends ChangeNotifier {
 
   Future<void> logoutRider() async {
     _riderPoll?.cancel();
+    _knownRiderOrderIds.clear();
     riderToken = null;
     riderProfile = null;
     riderSummary = null;

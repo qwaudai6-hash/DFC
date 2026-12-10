@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 import { haversineDistanceKm } from "@/lib/geo";
 import { serializeOrder } from "@/lib/serializers";
 import type { SelectedAddonDTO } from "@/lib/types";
@@ -10,6 +11,9 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(`orders-lookup:${getClientIp(req)}`, 25, 10 * 60_000);
+  if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSec);
+
   try {
     const { searchParams } = new URL(req.url);
     const phone = (searchParams.get("phone") || "").replace(/[^0-9]/g, "");
@@ -46,6 +50,11 @@ interface IncomingOrderItem {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`orders-create:${getClientIp(req)}`, 15, 10 * 60_000);
+  if (!rl.allowed) {
+    return rateLimitedResponse(rl.retryAfterSec, "Too many order submissions. Please wait a few minutes.");
+  }
+
   try {
     const body = await req.json();
     const rawOrderType = String(body.orderType || "DELIVERY").toUpperCase();

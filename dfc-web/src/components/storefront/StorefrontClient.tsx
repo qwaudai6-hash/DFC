@@ -465,9 +465,6 @@ export function StorefrontClient({
             <Link href="/orders" className="hover:text-[#1d1d1f]">
               My Orders
             </Link>
-            <Link href="/admin" className="hover:text-[#1d1d1f]">
-              Admin Portal
-            </Link>
             <Link href="/privacy" className="hover:text-[#1d1d1f]">
               Privacy Policy
             </Link>

@@ -2,12 +2,18 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone, signRiderToken, verifyPassword } from "@/lib/auth";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return corsOptions();
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`rider-login:${getClientIp(req)}`, 10, 15 * 60_000);
+  if (!rl.allowed) {
+    return rateLimitedResponse(rl.retryAfterSec, "Too many rider login attempts. Please wait.");
+  }
+
   try {
     const body = await req.json();
     const rawPhone = String(body.phone || "").trim();

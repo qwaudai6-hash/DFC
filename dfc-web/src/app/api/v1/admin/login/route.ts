@@ -2,12 +2,22 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_COOKIE_NAME, signAdminToken, verifyPassword } from "@/lib/auth";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return corsOptions();
 }
 
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`admin-login:${ip}`, 8, 15 * 60_000);
+  if (!rl.allowed) {
+    return rateLimitedResponse(
+      rl.retryAfterSec,
+      "Too many login attempts. Please wait before trying again."
+    );
+  }
+
   try {
     const body = await req.json();
     const email = String(body.email || "").trim().toLowerCase();

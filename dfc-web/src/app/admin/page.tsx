@@ -105,9 +105,9 @@ export default function AdminPortalPage() {
   const [tab, setTab] = useState<AdminTab>("overview");
   const [selectedBranchId, setSelectedBranchId] = useState<string>("ALL");
 
-  // Login state
-  const [email, setEmail] = useState("admin@dfcdepalpur.pk");
-  const [password, setPassword] = useState("DFC@2026");
+  // Login state (never pre-fill credentials in production)
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -333,20 +333,22 @@ export default function AdminPortalPage() {
             DFC
           </div>
           <h1 className="text-[24px] font-semibold tracking-[-0.03em] text-[#1d1d1f]">
-            DFC Multi-Branch Admin
+            DFC Management Console
           </h1>
           <p className="text-[13px] text-[#6e6e73] mt-1">
-            Sign in as Super Admin (All Pakistan) or a specific Branch Manager.
+            Authorized staff sign-in only.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="block text-[12px] font-semibold text-[#1d1d1f] mb-1.5">
-                Admin / Manager Email
+                Staff Email
               </label>
               <input
                 type="email"
                 required
+                autoComplete="username"
+                placeholder="Enter your staff email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl border border-black/[0.1] bg-[#fbfbfd] px-3.5 py-2.5 text-[14px] focus:outline-none focus:border-[#111113] focus:bg-white"
@@ -359,6 +361,8 @@ export default function AdminPortalPage() {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
+                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-black/[0.1] bg-[#fbfbfd] px-3.5 py-2.5 text-[14px] focus:outline-none focus:border-[#111113] focus:bg-white"
@@ -377,40 +381,16 @@ export default function AdminPortalPage() {
               className="w-full py-3 rounded-full bg-[#111113] hover:bg-[#d71920] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              {loggingIn ? "Signing In..." : "Sign In to Dashboard"}
+              {loggingIn ? "Signing In..." : "Sign In"}
             </button>
           </form>
 
-          {/* Quick Role Switch Credentials */}
-          <div className="mt-6 pt-5 border-t border-black/[0.06] space-y-2 text-[12px] text-[#6e6e73]">
-            <div className="font-semibold text-[#1d1d1f]">Quick Demo Accounts (Click to Fill)</div>
-            <div className="grid grid-cols-1 gap-1.5">
-              {[
-                { label: "Super Admin (All Branches)", e: "admin@dfcdepalpur.pk", p: "DFC@2026" },
-                { label: "Branch 1 Manager (Depalpur Only)", e: "branch1@dfcdepalpur.pk", p: "Branch1@2026" },
-                { label: "Branch 2 Manager (Okara Only)", e: "branch2@dfcdepalpur.pk", p: "Branch2@2026" },
-              ].map((acc) => (
-                <button
-                  key={acc.e}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.e);
-                    setPassword(acc.p);
-                  }}
-                  className="text-left px-3 py-2 rounded-xl bg-[#f5f5f7] hover:bg-[#e8e8ed] transition-colors cursor-pointer"
-                >
-                  <div className="font-semibold text-[#1d1d1f]">{acc.label}</div>
-                  <div className="text-[11px] font-mono text-[#6e6e73]">
-                    {acc.e} · {acc.p}
-                  </div>
-                </button>
-              ))}
-            </div>
+          <div className="mt-6 pt-4 border-t border-black/[0.06] text-center text-[12px]">
             <Link
               href="/"
-              className="inline-block pt-2 text-[#d71920] font-semibold hover:underline"
+              className="inline-block text-[#6e6e73] hover:text-[#1d1d1f] font-medium transition-colors"
             >
-              ← Return to Customer Storefront
+              ← Return to DFC
             </Link>
           </div>
         </div>

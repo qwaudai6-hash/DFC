@@ -1,12 +1,16 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { corsOptions, jsonError, jsonOk } from "@/lib/cors";
+import { checkRateLimit, getClientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function OPTIONS() {
   return corsOptions();
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(`coupon-validate:${getClientIp(req)}`, 25, 10 * 60_000);
+  if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSec);
+
   try {
     const body = await req.json();
     const code = String(body.code || "").trim().toUpperCase();
